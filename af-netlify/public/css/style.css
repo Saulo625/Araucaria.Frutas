@@ -64,6 +64,21 @@ nav a.on{border-color:var(--cream)}
 .op span{font-size:.82rem;color:var(--muted)}
 .op b{font:700 1.05rem Georgia,serif;color:var(--head)}
 .op.on{border-color:var(--head);background:var(--ok-bg)}
+.op span{text-align:center}
+.ops.many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr} /* 3 ou mais opções: 2 por linha, todos do mesmo tamanho */
+.ops.many .op:last-child:nth-child(odd){grid-column:1/-1}
+/* seletor de categorias (Frutas avulsas | Kits de frutas) */
+.catbar{position:sticky;top:calc(var(--hdh,80px) + env(safe-area-inset-top,0px));z-index:20;padding:12px 0 18px;margin-bottom:-6px;background:linear-gradient(to bottom,var(--bg) 72%,rgba(246,244,236,0))}
+.cats{display:inline-flex;gap:4px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:0 2px 8px #0002}
+.cat{border:0;background:none;color:var(--head);font:700 1rem Arial,Helvetica,sans-serif;padding:11px 28px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s}
+.cat:hover{background:var(--ok-bg)}
+.cat.on{background:var(--btn);color:#fff;box-shadow:0 2px 5px #0003}
+.cat:focus-visible{outline:3px solid #e8b923;outline-offset:2px}
+.card[hidden]{display:none}
+.grid.swap{animation:fade .35s ease}
+.nocat{text-align:center;color:var(--muted);padding:40px 10px;margin:0}
+#grid .card.kit li{position:relative;padding-left:18px;margin-bottom:6px}
+#grid .card.kit li::before{content:'';position:absolute;left:3px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--head)}
 .best .th{height:130px}
 .best h3{margin:14px 6px;flex:1}
 .best .btn{margin-top:auto}
@@ -157,6 +172,7 @@ footer{background:#0a3622;color:#fff;margin-top:auto}
  .brand small{display:none}.brand b{font-size:1.2rem}
  .item{flex-wrap:wrap}.item .info{flex:1 1 60%}
  .ct{flex-direction:column;align-items:flex-start;gap:8px}
+ .cats{display:flex;width:100%}.cat{flex:1;padding:12px 8px;font-size:.95rem}
  .wrap{padding:0 14px}
 }
 

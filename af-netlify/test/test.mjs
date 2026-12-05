@@ -19,13 +19,61 @@ const loginReq = (email, senha) => fetch(base + '/admin/api/login', { method: 'P
 try {
   // importação dos produtos existentes
   let site = await pegaSite();
-  assert.strictEqual(site.products.length, 43); assert.strictEqual(site.best.length, 8);
+  assert.strictEqual(site.products.length, 52); assert.strictEqual(site.best.length, 10);
   // mudanças de negócio feitas de propósito por migração depois da importação (20261118000100): meia Melancia/Melão no lugar de "Fatiada/Fatiado"
   const apos = { melancia: { l: '1/2 unidade', p: 12.45 }, melao: { l: '1/2 unidade', p: 9 } };
-  const esperados = seed.products.map(p => ({ ...p, op: p.op.map((o, i) => (i === 1 && apos[p.id] ? apos[p.id] : o)) }));
-  assert.deepStrictEqual(site.products.slice(0, 32), esperados, 'os 32 primeiros devem ser os do PRODUCTS original (com as 2 mudanças das migrações)');
-  assert.deepStrictEqual(site.best, seed.best);
-  ok('banco entrega os 32 produtos originais (nome, desc, imagem, rótulos, preços, jabuticaba com 2 fotos) + 11 cadastrados depois');
+  // + migração 20261204000100: cada produto ganha cat ("fruta") e o nome curto/ordem de "Mais Vendidos" (seed.best / p.best) mudou
+  // + migração 20261204000200: Melancia Vermelha e Melão ganham as opções "fatiado/fatiada" (a Melancia Amarela está entre os 11 cadastrados depois)
+  const fatiadas = { melancia: [{ l: '1 unidade (fatiado)', p: 26.99 }, { l: '1/2 unidade (fatiada)', p: 14.45 }], melao: [{ l: '1 unidade (fatiado)', p: 19.99 }, { l: '1/2 unidade (fatiada)', p: 11 }] };
+  const esperados = seed.products.map(p => ({ ...p, cat: 'fruta', op: [...p.op.map((o, i) => (i === 1 && apos[p.id] ? apos[p.id] : o)), ...(fatiadas[p.id] || [])] }));
+  assert.deepStrictEqual(site.products.slice(0, 32), esperados, 'os 32 primeiros devem ser os do PRODUCTS original (com as mudanças das migrações)');
+  assert.deepStrictEqual(site.best.slice(0, 8), seed.best);
+  ok('banco entrega os 32 produtos originais (nome, desc, imagem, rótulos, preços, jabuticaba com 2 fotos) + 11 cadastrados depois + 9 kits');
+
+  // ---- categorias: frutas avulsas x kits ----
+  assert.strictEqual(site.products.filter(p => p.cat === 'fruta').length, 43);
+  assert.strictEqual(site.products.filter(p => p.cat === 'kit').length, 9);
+  assert(site.products.every(p => p.cat === 'fruta' || p.cat === 'kit'));
+  assert(site.products.slice(0, 43).every(p => p.cat === 'fruta') && site.products.slice(43).every(p => p.cat === 'kit'));
+  ok('43 frutas avulsas (nenhuma perdida) + 9 kits, cada produto com a sua categoria');
+
+  // ---- os 9 kits: dados exatamente como enviados pelo cliente ----
+  const KITS = [
+    ['kit_essencial_do_dia', 'Essencial do Dia', 65.93, ['Banana nanica – 500 g', 'Maçã Fuji – 4 unidades', 'Laranja Bahia – 4 unidades', 'Mamão papaia – inteiro', 'Manga Palmer – inteira', 'Limão Tahiti – 500 g', 'Sweet grape – 180 g']],
+    ['kit_familia_em_casa', 'Família em Casa', 72.96, ['Banana nanica – 500 g', 'Maçã Fuji – 4 unidades', 'Pera Packhams – 4 unidades', 'Abacaxi Pérola – inteiro', 'Melão amarelo – meia unidade']],
+    ['kit_tropical_refrescante', 'Tropical Refrescante', 74.94, ['Melancia vermelha – meia', 'Melão amarelo – meia', 'Abacaxi Pérola – inteiro', 'Mamão papaia – inteiro', 'Manga Palmer – inteira', 'Acerola – 300 g', 'Limão Tahiti – 500 g']],
+    ['kit_selecao_de_frutas_finas', 'Seleção de Frutas Finas', 72.95, ['Morango selecionado – 250 g', 'Uva Cotton Candy – 500 g', 'Nectarina do Chile – 500 g', 'Ameixa da Espanha – 500 g', 'Pêssego nacional – 4 unidades']],
+    ['kit_selecao_exotica', 'Seleção Exótica', 86.96, ['Atemoia graúda – 2 unidades', 'Carambola – 500 g', 'Caju fresco – 300 g', 'Goiaba do Chico Bento – 4 unidades']],
+    ['kit_selecao_importada', 'Seleção Importada', 84.96, ['Kiwi Gold Zespri – 4 unidades', 'Blueberry Super Jumbo – 125 g', 'Nectarina do Chile – 500 g', 'Ameixa da Espanha – 500 g']],
+    ['kit_gourmet_berries', 'Gourmet Berries', 98.96, ['Framboesa Berry Good – 80 g', 'Amora Berry Good – 80 g', 'Cereja do Chile – 1 pacote', 'Blueberry Super Jumbo – 125 g']],
+    ['kit_experiencia_exotica', 'Experiência Exótica', 125.96, ['Pitaya colombiana – 2 unidades', 'Kiwi Gold Zespri – 4 unidades', 'Lichia – 450 g', 'Romã da Espanha – 1 unidade']],
+    ['kit_premium_exclusivo', 'Premium Exclusivo', 106.95, ['Tâmara Medjoul Jumbo – 200 g', 'Nozes – 350 g', 'Mel Rei – 275 g', 'Cereja do Chile – 1 pacote', 'Blueberry Super Jumbo – 125 g']],
+  ];
+  const kitsSite = site.products.filter(p => p.cat === 'kit');
+  assert.deepStrictEqual(kitsSite.map(k => [k.id, k.nome, k.op.map(o => [o.l, o.p]), k.desc]),
+    KITS.map(([id, nome, preco, itens]) => [id, nome, [['1 kit', preco]], itens]));
+  for (const k of kitsSite) assert(fs.existsSync(path.join(RAIZ, 'public', k.img)), 'falta a imagem ' + k.img);
+  ok('9 kits na ordem pedida, com nome, preço, composição (fruta + quantidade), opção "1 kit" e imagem existente');
+
+  // ---- Melancia Vermelha, Melancia Amarela e Melão: 4 opções de compra (as 2 antigas intactas + 2 novas) ----
+  const QUATRO = {
+    melancia: [['1 unidade', 24.99], ['1/2 unidade', 12.45], ['1 unidade (fatiado)', 26.99], ['1/2 unidade (fatiada)', 14.45]],
+    MelanciaAmarela: [['1 unidade', 39.99], ['1/2 unidade', 20], ['1 unidade (fatiado)', 41.99], ['1/2 unidade (fatiada)', 22]],
+    melao: [['1 unidade', 17.99], ['1/2 unidade', 9], ['1 unidade (fatiado)', 19.99], ['1/2 unidade (fatiada)', 11]],
+  };
+  for (const [id, ops] of Object.entries(QUATRO))
+    assert.deepStrictEqual(site.products.find(p => p.id === id).op.map(o => [o.l, o.p]), ops, id);
+  // as demais frutas não ganharam opções novas
+  assert.strictEqual(site.products.filter(p => p.op.length > 2).length, 3);
+  ok('Melancia Vermelha, Melancia Amarela e Melão: 4 opções (1 un., 1/2 un., 1 un. fatiado, 1/2 un. fatiada) com os preços informados; as 2 antigas intactas');
+
+  // ---- Mais Vendidos: exatamente as 8 frutas pedidas + 2 kits ----
+  const MAIS_VENDIDOS = [['melao', 'Melão'], ['morango', 'Morango'], ['abacaxi', 'Abacaxi'], ['uva_vitoria', 'Uva Vitória'], ['uva_gota_mel', 'Uva Verde Gota de Mel'],
+    ['manga', 'Manga'], ['Cereja', 'Cereja'], ['Ameixa da Espanha ', 'Ameixa'], ['kit_tropical_refrescante', 'Tropical Refrescante'], ['kit_gourmet_berries', 'Gourmet Berries']];
+  assert.deepStrictEqual(site.best, MAIS_VENDIDOS.map(m => m[0]));
+  assert.deepStrictEqual(site.best.map(id => { const p = site.products.find(x => x.id === id); return p.best || p.nome; }), MAIS_VENDIDOS.map(m => m[1]));
+  assert.deepStrictEqual(site.best.map(id => site.products.find(x => x.id === id).cat), [...Array(8).fill('fruta'), 'kit', 'kit']);
+  ok('Mais Vendidos = Melão, Morango, Abacaxi, Uva Vitória, Uva Verde Gota de Mel, Manga, Cereja, Ameixa + kits Tropical Refrescante e Gourmet Berries (só isso, nessa ordem)');
 
   // proteção
   for (const [m, u] of [['GET', '/admin/api/produtos'], ['GET', '/admin/api/sessao'], ['PUT', '/admin/api/produtos/caju'], ['DELETE', '/admin/api/produtos/caju'], ['POST', '/admin/api/logout']]) {
@@ -119,7 +167,7 @@ try {
 
   // produtos cadastrados depois pela migração: ids com maiúscula/espaço (alguns com espaço no fim).
   // Regressão: antes davam "Produto não encontrado" ao salvar no painel.
-  const novosIds = (await pegaSite()).products.slice(32).map(p => p.id);
+  const novosIds = (await pegaSite()).products.slice(32, 43).map(p => p.id);
   assert.strictEqual(novosIds.length, 11);
   assert(novosIds.some(id => /\s$/.test(id)) && novosIds.some(id => /[A-Z]/.test(id)) && novosIds.some(id => / /.test(id)), 'o teste precisa cobrir ids "difíceis"');
   const listaNova = await (await fetch(base + '/admin/api/produtos', { headers: { Cookie: C } })).json();
@@ -147,21 +195,39 @@ try {
   const n0 = store.m.size;
   assert.strictEqual((await fetch(base + '/admin/api/produtos/caju', { method: 'DELETE', headers: { Cookie: C } })).status, 403);
   assert.strictEqual((await fetch(base + '/admin/api/produtos/caju', { method: 'DELETE', headers: H })).status, 200);
-  assert.strictEqual((await pegaSite()).products.length, 42);
+  assert.strictEqual((await pegaSite()).products.length, 51);
   assert.strictEqual((await db.sql`SELECT COUNT(*)::int c FROM opcoes WHERE produto_id='caju'`)[0].c, 0);
   assert.strictEqual(store.m.size, n0 - 1);
   assert.strictEqual((await fetch(base + '/admin/api/produtos/caju', { method: 'DELETE', headers: H })).status, 404);
   ok('excluir remove produto + opções + foto enviada; some do site; exige CSRF');
   const n1 = store.m.size;
   assert.strictEqual((await fetch(base + '/admin/api/produtos/' + encodeURIComponent('Mel '), { method: 'DELETE', headers: H })).status, 200);
-  assert.strictEqual((await pegaSite()).products.length, 41);
+  assert.strictEqual((await pegaSite()).products.length, 50);
   assert.strictEqual((await db.sql`SELECT COUNT(*)::int c FROM opcoes WHERE produto_id='Mel '`)[0].c, 0);
   assert.strictEqual(store.m.size, n1 - 1);
   assert.strictEqual((await fetch(base + '/admin/api/produtos/' + encodeURIComponent('Mel '), { method: 'DELETE', headers: H })).status, 404);
   ok('excluir também funciona em produto novo ("Mel ") e remove a foto enviada');
   await fetch(base + '/admin/api/produtos/uva_gota_mel', { method: 'DELETE', headers: H });
-  assert.strictEqual((await pegaSite()).best.length, 7);
+  assert.strictEqual((await pegaSite()).best.length, 9);
   ok('excluir produto de "Mais Vendidos" tira da lista sem erro');
+
+  // painel também edita o preço de cada uma das 4 opções da Melancia Vermelha (sem mexer nos rótulos)
+  const melAdm = (await (await fetch(base + '/admin/api/produtos', { headers: { Cookie: C } })).json()).find(x => x.id === 'melancia');
+  assert.strictEqual(melAdm.opcoes.length, 4);
+  r = await put('melancia', melAdm, { precos: Object.fromEntries(melAdm.opcoes.map((o, i) => [o.id, ['25,99', '13,00', '27,50', '14,99'][i]])) }); assert.strictEqual(r.status, 200);
+  const melEd = (await pegaSite()).products.find(x => x.id === 'melancia');
+  assert.deepStrictEqual(melEd.op.map(o => [o.l, o.p]), [['1 unidade', 25.99], ['1/2 unidade', 13], ['1 unidade (fatiado)', 27.5], ['1/2 unidade (fatiada)', 14.99]]);
+  ok('painel altera o preço das 4 opções da Melancia Vermelha; rótulos preservados');
+
+  // kits também são editados/excluídos pelo painel (mesma regra dos outros produtos)
+  const kitAdm = (await (await fetch(base + '/admin/api/produtos', { headers: { Cookie: C } })).json()).find(x => x.id === 'kit_gourmet_berries');
+  assert.strictEqual(kitAdm.categoria, 'kit');
+  r = await put('kit_gourmet_berries', kitAdm, { precos: { [kitAdm.opcoes[0].id]: '99,90' }, descricao: kitAdm.descricao + '\nMenta fresca – 1 maço' }); assert.strictEqual(r.status, 200);
+  const kitEd = (await pegaSite()).products.find(x => x.id === 'kit_gourmet_berries');
+  assert.strictEqual(kitEd.op[0].p, 99.9); assert.strictEqual(kitEd.desc.length, 5); assert.strictEqual(kitEd.cat, 'kit');
+  assert.strictEqual((await fetch(base + '/admin/api/produtos/kit_gourmet_berries', { method: 'DELETE', headers: H })).status, 200);
+  const sKit = await pegaSite(); assert.strictEqual(sKit.products.length, 48); assert.strictEqual(sKit.best.length, 8); assert(!sKit.best.includes('kit_gourmet_berries'));
+  ok('painel altera preço/composição de um kit (categoria preservada) e exclui o kit; ele sai da lista e de "Mais Vendidos"');
 
   // logout / sessão
   assert.strictEqual((await fetch(base + '/admin/api/logout', { method: 'POST', headers: H })).status, 200);

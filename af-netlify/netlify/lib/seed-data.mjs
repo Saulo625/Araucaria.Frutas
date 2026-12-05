@@ -1,18 +1,20 @@
-// Produtos originais do site (usado só por scripts/restaurar-excluidos.mjs)
+// Produtos originais do site (usado só por scripts/restaurar-excluidos.mjs).
+// "best" = ids de "Mais Vendidos" na ordem atual (8 frutas; os 2 kits em destaque vêm da migração 20261204000100) e, em cada produto, o nome curto do card.
 export default {
  "best": [
+  "melao",
+  "morango",
+  "abacaxi",
+  "uva_vitoria",
   "uva_gota_mel",
-  "limao",
-  "banana",
-  "kiwi",
-  "pera",
-  "laranja",
-  "jabuticaba",
-  "acerola"
+  "manga",
+  "Cereja",
+  "Ameixa da Espanha "
  ],
  "products": [
   {
    "id": "morango",
+   "best": "Morango",
    "nome": "Morango Fresco Selecionado",
    "img": "imagens/morango.jpg",
    "desc": [
@@ -30,6 +32,7 @@ export default {
   },
   {
    "id": "uva_gota_mel",
+   "best": "Uva Verde Gota de Mel",
    "nome": "Uva Thompson Gota de Mel",
    "img": "imagens/uva_gota_mel.jpg",
    "desc": [
@@ -173,6 +176,7 @@ export default {
   },
   {
    "id": "abacaxi",
+   "best": "Abacaxi",
    "nome": "Abacaxi Pérola",
    "img": "imagens/abacaxi.jpg",
    "desc": [
@@ -355,6 +359,7 @@ export default {
   },
   {
    "id": "manga",
+   "best": "Manga",
    "nome": "Manga Palmer",
    "img": "imagens/manga.jpg",
    "desc": [
@@ -397,6 +402,7 @@ export default {
   },
   {
    "id": "melao",
+   "best": "Melão",
    "nome": "Melão Amarelo (Turma da Mônica)",
    "img": "imagens/melao.jpg",
    "desc": [
@@ -571,6 +577,7 @@ export default {
   },
   {
    "id": "uva_vitoria",
+   "best": "Uva Vitória",
    "nome": "Uva Vitória Sem Semente (CAJ Gold)",
    "img": "imagens/uva_vitoria.jpg",
    "desc": [

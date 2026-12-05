@@ -37,6 +37,7 @@ export function formatoSite(lista) {
   const products = lista.map(p => {
     const o = {
       id: p.id, nome: p.nome, img: p.imagem,
+      cat: p.categoria === 'kit' ? 'kit' : 'fruta', // categoria na página Produtos: "fruta" (avulsa) ou "kit"
       desc: p.descricao.split('\n').map(s => s.trim()).filter(Boolean),
       op: p.opcoes.map(x => { const r = { l: x.rotulo, p: x.preco_centavos / 100 }; if (x.imagem) r.img = x.imagem; return r; }),
     };

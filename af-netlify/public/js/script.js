@@ -76,6 +76,7 @@ const FAQ = [
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' ');
 const prod = id => PRODUCTS.find(p => p.id === id);
+const catOf = p => p.cat === 'kit' ? 'kit' : 'fruta'; // categoria na página Produtos (sem categoria = fruta avulsa)
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const thumb = (p,extra='') => p.img
   ? `<div class="th ${extra}"><img src="${esc(p.img)}" alt="${esc(p.nome)}"></div>`
@@ -137,19 +138,39 @@ function orderText(sel){
 const waUrl=sel=>`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(orderText(sel))}`;
 
 /* ====== RENDER DAS PÁGINAS ====== */
-$('#grid').innerHTML=PRODUCTS.map(p=>`<article class="card" data-id="${p.id}">${thumb(p)}<h3>${esc(p.nome)}</h3>
+$('#grid').innerHTML=PRODUCTS.map(p=>`<article class="card${catOf(p)==='kit'?' kit':''}" data-id="${p.id}" data-cat="${catOf(p)}">${thumb(p)}<h3>${esc(p.nome)}</h3>
  <ul>${p.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
- <div class="ops">${p.op.map((o,i)=>`<button class="op${i?'':' on'}" data-i="${i}"><span>${esc(o.l)}</span><b>${brl(o.p)}</b></button>`).join('')}</div>
+ <div class="ops${p.op.length>2?' many':''}">${p.op.map((o,i)=>`<button class="op${i?'':' on'}" data-i="${i}"><span>${esc(o.l)}</span><b>${brl(o.p)}</b></button>`).join('')}</div>
  <button class="btn add">Adicionar ao carrinho</button></article>`).join('');
 $('#best').innerHTML=BEST_IDS.map(prod).filter(Boolean).map(p=>`<article class="card best">${thumb(p)}<h3>${esc(p.best||p.nome)}</h3><a class="btn" href="#produtos" data-go="${p.id}" style="text-align:center">Ver mais</a></article>`).join('');
 $('#faq').innerHTML=FAQ.map(f=>`<div class="qa${f[2]?' on':''}"><button><span>${f[0]}</span><i>${f[2]?'×':'+'}</i></button><p>${f[1]}</p></div>`).join('');
 
 $('#h1').src=IMG.kiwi;$('#h2').src=IMG.manga;
 
+/* ====== CATEGORIAS (Frutas avulsas | Kits de frutas) ====== */
+// Um único seletor (.cats): mostra só os cards da categoria escolhida, no mesmo espaço da listagem.
+let curCat='fruta';
+function setCat(c,fromUser){
+ curCat=c;
+ $$('.cat').forEach(b=>{const on=b.dataset.cat===c;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+ $('#grid').setAttribute('aria-labelledby','tab-'+c);
+ let n=0;$$('#grid .card').forEach(cd=>{const show=cd.dataset.cat===c;cd.hidden=!show;if(show)n++});
+ $('#nocat').hidden=n>0;
+ if(!fromUser) return;
+ const g=$('#grid');g.classList.remove('swap');void g.offsetWidth;g.classList.add('swap');
+ // se a pessoa já tinha rolado a página, volta ao início da listagem (logo abaixo do seletor fixo)
+ const topo=window.scrollY+g.getBoundingClientRect().top-($('header').offsetHeight+$('.catbar').offsetHeight+8);
+ if(window.scrollY>topo) window.scrollTo(0,Math.max(0,topo));
+}
+setCat('fruta');
+const setHd=()=>document.documentElement.style.setProperty('--hdh',$('header').offsetHeight+'px'); // altura do cabeçalho: o seletor fixo gruda logo abaixo
+setHd();window.addEventListener('resize',setHd);
+
 /* ====== EVENTOS ====== */
 document.addEventListener('click',e=>{
+ const ct=e.target.closest('.cat'); if(ct){setCat(ct.dataset.cat,true);return}
  const g=e.target.closest('[data-go]');
- if(g){e.preventDefault();location.hash='#produtos';setTimeout(()=>{const c=$(`.card[data-id="${g.dataset.go}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1800)}},80);return}
+ if(g){e.preventDefault();const gp=prod(g.dataset.go);if(gp)setCat(catOf(gp));location.hash='#produtos';setTimeout(()=>{const c=$(`.card[data-id="${g.dataset.go}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1800)}},80);return}
  const op=e.target.closest('.op'); if(op){const cd=op.closest('.card'),pp=prod(cd.dataset.id),oi=pp&&pp.op[+op.dataset.i];if(oi&&oi.img){const im=cd.querySelector('.th img');if(im)im.src=oi.img}
  [...op.parentNode.children].forEach(c=>c.classList.remove('on'));op.classList.add('on');return}
  const add=e.target.closest('.add'); if(add){const c=add.closest('.card'),o=c.querySelector('.op.on');addToCart(c.dataset.id,+o.dataset.i);return}
@@ -158,6 +179,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  if(e.target.classList.contains('chk')){const it=cart.find(i=>i.key===e.target.dataset.k);if(it){it.sel=e.target.checked;save();renderCart()}}
+});
+$('.cats').addEventListener('keydown',e=>{ // setas esquerda/direita trocam de categoria (padrão de abas)
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ e.preventDefault();const o=$$('.cat').find(b=>b.dataset.cat!==curCat);setCat(o.dataset.cat,true);o.focus();
 });
 $('#buy').addEventListener('click',e=>{if(e.currentTarget.classList.contains('off'))e.preventDefault()});
 $('#burger').addEventListener('click',()=>$('#nav').classList.toggle('open'));
